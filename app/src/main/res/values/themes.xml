@@ -3,6 +3,7 @@
 
     <style name="Theme.Trio"
         parent="@android:style/Theme.Material.Light.NoActionBar">
+
     </style>
 
 </resources>
