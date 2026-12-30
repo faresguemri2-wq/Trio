@@ -1,354 +1,400 @@
 package com.example.trio;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.os.Bundle;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.GestureDetector;
 import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
+private final String[] urls = {
+    "https://www.tiktok.com/",
+    "https://m.facebook.com/",
+    "https://www.instagram.com/"
+};
+
 private final String[] names = {
-    "TikTok",
-    "Facebook",
-    "Instagram"
+    "TIKTOK", "FACEBOOK", "INSTAGRAM"
 };
 
-private final String[] packages = {
-    "com.zhiliaoapp.musically",
-    "com.facebook.katana",
-    "com.instagram.android"
+private final int[] colors = {
+    0xFFFF315B, 0xFF1877F2, 0xFFE84A91
 };
 
-private final String[] symbols = {
-    "♪", "f", "◎"
-};
+private final String[] icons = {"♪", "f", "◎"};
 
-private final int[] accents = {
-    0xFFFF315B,
-    0xFF3287FF,
-    0xFFE84A91
-};
+private WebView[] webs = new WebView[3];
+private LinearLayout[] cards = new LinearLayout[3];
+private TextView[] labels = new TextView[3];
 
-private TextView[] statuses = new TextView[3];
+private LinearLayout root;
+private LinearLayout dock;
+private FrameLayout social;
+
+private ValueAnimator animator;
+
+private int open = 0;
+private boolean full = false;
+private boolean tiktokBig = false;
 
 private int dp(float value) {
-    return (int)(value * getResources()
-        .getDisplayMetrics().density + 0.5f);
+    return (int)(value *
+        getResources().getDisplayMetrics().density + 0.5f);
 }
 
 @Override
 protected void onCreate(Bundle state) {
     super.onCreate(state);
 
-    getWindow().setStatusBarColor(0xFF09090F);
-    getWindow().setNavigationBarColor(0xFF09090F);
+    getWindow().setStatusBarColor(0xFF08080D);
+    getWindow().setNavigationBarColor(0xFF08080D);
 
-    buildInterface();
+    CookieManager.getInstance().setAcceptCookie(true);
+
+    build();
+    apply();
 }
 
-private GradientDrawable background(
-    int color, int stroke, float radius) {
+private GradientDrawable shape(
+    int color, int stroke, int radius) {
 
     GradientDrawable d = new GradientDrawable();
     d.setColor(color);
     d.setCornerRadius(dp(radius));
 
     if (stroke != 0) {
-        d.setStroke(dp(1), stroke);
+        d.setStroke(dp(2), stroke);
     }
 
     return d;
 }
 
 private TextView makeText(
-    String value, int size, int color, boolean bold) {
+    String value, int size, int color) {
 
     TextView t = new TextView(this);
     t.setText(value);
     t.setTextSize(size);
     t.setTextColor(color);
     t.setGravity(Gravity.CENTER);
-
-    if (bold) {
-        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-    }
+    t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
 
     return t;
 }
 
-private void buildInterface() {
+private void build() {
 
-    ScrollView scroll = new ScrollView(this);
-    scroll.setFillViewport(true);
-    scroll.setBackgroundColor(0xFF09090F);
-
-    LinearLayout root = new LinearLayout(this);
+    root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setPadding(dp(22), dp(28), dp(22), dp(25));
+    root.setBackgroundColor(0xFF08080D);
 
-    scroll.addView(root);
+    LinearLayout header = new LinearLayout(this);
+    header.setGravity(Gravity.CENTER_VERTICAL);
+    header.setPadding(dp(17), dp(5), dp(17), dp(5));
 
-    TextView brand = makeText(
-        "TRIO", 38, Color.WHITE, true);
+    TextView logo = makeText(
+        "TRIO", 25, Color.WHITE);
 
-    brand.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
-    brand.setLetterSpacing(0.18f);
+    logo.setLetterSpacing(0.15f);
 
-    root.addView(brand);
+    header.addView(logo,
+        new LinearLayout.LayoutParams(0, dp(48), 1));
 
     TextView subtitle = makeText(
-        "YOUR SOCIAL WORLD",
-        11, 0xFF9999AC, true);
+        "SOCIAL SPACE", 10, 0xFF9999AB);
 
-    subtitle.setGravity(Gravity.LEFT);
-    subtitle.setLetterSpacing(0.20f);
+    header.addView(subtitle);
 
-    root.addView(subtitle);
-
-    addSpace(root, 32);
-
-    LinearLayout welcome = new LinearLayout(this);
-    welcome.setOrientation(LinearLayout.VERTICAL);
-    welcome.setPadding(dp(18), dp(20), dp(18), dp(20));
-    welcome.setBackground(background(
-        0xFF171725, 0xFF292940, 20));
-
-    TextView title = makeText(
-        "Everything. In One Place.",
-        22, Color.WHITE, true);
-
-    title.setGravity(Gravity.LEFT);
-
-    TextView description = makeText(
-        "Your favorite social platforms,\n" +
-        "connected through one elegant space.",
-        13, 0xFFB1B1C4, false);
-
-    description.setGravity(Gravity.LEFT);
-    description.setLineSpacing(dp(5), 1);
-
-    welcome.addView(title);
-    addSpace(welcome, 10);
-    welcome.addView(description);
-
-    root.addView(welcome);
-
-    addSpace(root, 30);
-
-    TextView section = makeText(
-        "YOUR PLATFORMS",
-        12, 0xFF9999AC, true);
-
-    section.setGravity(Gravity.LEFT);
-    section.setLetterSpacing(0.15f);
-
-    root.addView(section);
-
-    addSpace(root, 15);
+    root.addView(header,
+        new LinearLayout.LayoutParams(-1, dp(55)));
 
     for (int i = 0; i < 3; i++) {
-        root.addView(createCard(i));
-
-        addSpace(root, 13);
+        webs[i] = createWeb(i);
     }
 
-    addSpace(root, 20);
+    root.addView(webs[0],
+        new LinearLayout.LayoutParams(-1, 0, 1));
 
-    TextView footer = makeText(
-        "TRIO  •  SOCIAL EXPERIENCE",
-        10, 0xFF777789, true);
+    social = new FrameLayout(this);
+    social.setPadding(0, dp(3), 0, 0);
 
-    root.addView(footer);
+    social.addView(webs[1]);
+    social.addView(webs[2]);
 
-    setContentView(scroll);
+    root.addView(social,
+        new LinearLayout.LayoutParams(-1, 0, 0));
+
+    dock = new LinearLayout(this);
+    dock.setOrientation(LinearLayout.HORIZONTAL);
+    dock.setPadding(dp(7), dp(7), dp(7), dp(7));
+
+    dock.setBackgroundColor(0xFF11111A);
+
+    for (int i : new int[]{1, 0, 2}) {
+
+        cards[i] = createCard(i);
+
+        LinearLayout.LayoutParams p =
+            new LinearLayout.LayoutParams(0, -1, 1);
+
+        p.setMargins(dp(4), 0, dp(4), 0);
+
+        dock.addView(cards[i], p);
+    }
+
+    root.addView(dock,
+        new LinearLayout.LayoutParams(-1, dp(91)));
+
+    setContentView(root);
 }
 
-private View createCard(int index) {
+private LinearLayout createCard(int n) {
 
     LinearLayout card = new LinearLayout(this);
-    card.setOrientation(LinearLayout.HORIZONTAL);
-    card.setGravity(Gravity.CENTER_VERTICAL);
-    card.setPadding(dp(15), dp(16), dp(15), dp(16));
-
-    card.setBackground(background(
-        0xFF171722, 0xFF30303D, 18));
-
-    LinearLayout.LayoutParams params =
-        new LinearLayout.LayoutParams(
-            -1, dp(105));
-
-    card.setLayoutParams(params);
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setGravity(Gravity.CENTER);
+    card.setPadding(dp(3), dp(4), dp(3), dp(4));
 
     TextView icon = makeText(
-        symbols[index],
-        31, accents[index], true);
-
-    icon.setBackground(background(
-        0xFF252535, 0, 16));
-
-    LinearLayout.LayoutParams iconParams =
-        new LinearLayout.LayoutParams(
-            dp(57), dp(57));
-
-    card.addView(icon, iconParams);
-
-    LinearLayout details = new LinearLayout(this);
-    details.setOrientation(LinearLayout.VERTICAL);
-    details.setGravity(Gravity.CENTER_VERTICAL);
-
-    LinearLayout.LayoutParams detailParams =
-        new LinearLayout.LayoutParams(
-            0, -1, 1);
-
-    detailParams.setMargins(dp(14), 0, dp(8), 0);
-
-    card.addView(details, detailParams);
+        icons[n], 27, colors[n]);
 
     TextView name = makeText(
-        names[index], 17, Color.WHITE, true);
+        names[n], 9, Color.WHITE);
 
-    name.setGravity(Gravity.LEFT);
+    card.addView(icon);
+    card.addView(name);
 
-    statuses[index] = makeText(
-        "Checking...", 11, 0xFF9999AC, false);
+    labels[n] = name;
 
-    statuses[index].setGravity(Gravity.LEFT);
+    GestureDetector detector = new GestureDetector(
+        this,
+        new GestureDetector.SimpleOnGestureListener() {
 
-    details.addView(name);
-    addSpace(details, 5);
-    details.addView(statuses[index]);
+            @Override
+            public boolean onDown(MotionEvent e) {
+                return true;
+            }
 
-    TextView arrow = makeText(
-        "›", 30, Color.WHITE, false);
+            @Override
+            public boolean onSingleTapConfirmed(MotionEvent e) {
 
-    card.addView(arrow,
-        new LinearLayout.LayoutParams(
-            dp(25), dp(45)));
+                open = open == n ? 0 : n;
+                full = false;
+                tiktokBig = false;
 
-    final int selected = index;
+                apply();
+                return true;
+            }
 
-    card.setOnClickListener(v -> launch(selected));
+            @Override
+            public boolean onDoubleTap(MotionEvent e) {
 
-    card.setOnLongClickListener(v -> {
-        openStore(selected);
-        return true;
-    });
+                open = n;
+                full = true;
+                tiktokBig = false;
+
+                apply();
+                return true;
+            }
+        }
+    );
+
+    card.setOnTouchListener(
+        (v, e) -> detector.onTouchEvent(e)
+    );
 
     return card;
 }
 
-private boolean installed(int index) {
+private WebView createWeb(int n) {
 
-    try {
-        getPackageManager().getPackageInfo(
-            packages[index], 0);
+    WebView web = new WebView(this);
 
-        return true;
+    WebSettings settings = web.getSettings();
 
-    } catch (PackageManager.NameNotFoundException e) {
-        return false;
-    }
-}
+    settings.setJavaScriptEnabled(true);
+    settings.setDomStorageEnabled(true);
+    settings.setDatabaseEnabled(true);
+    settings.setMediaPlaybackRequiresUserGesture(true);
+    settings.setLoadWithOverviewMode(true);
+    settings.setUseWideViewPort(true);
 
-private void launch(int index) {
+    web.setBackgroundColor(0xFF08080D);
 
-    try {
+    web.setWebChromeClient(new WebChromeClient());
 
-        Intent intent = getPackageManager()
-            .getLaunchIntentForPackage(packages[index]);
+    web.setWebViewClient(new WebViewClient() {
 
-        if (intent != null) {
+        @Override
+        public boolean shouldOverrideUrlLoading(
+            WebView view, WebResourceRequest request) {
 
-            intent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK);
+            String scheme = request.getUrl().getScheme();
 
-            startActivity(intent);
-
-        } else {
-
-            Toast.makeText(
-                this,
-                names[index] + " is not available",
-                Toast.LENGTH_SHORT
-            ).show();
-
-            openStore(index);
+            return !("http".equals(scheme)
+                || "https".equals(scheme));
         }
+    });
 
-    } catch (Exception e) {
+    web.loadUrl(urls[n]);
 
-        Toast.makeText(
-            this,
-            "Unable to open " + names[index],
-            Toast.LENGTH_SHORT
-        ).show();
+    return web;
+}
+
+private void paint(int n) {
+
+    GradientDrawable bg = shape(
+        open == n ? 0xFF292938 : 0xFF171720,
+        open == n ? colors[n] : 0xFF292938,
+        13
+    );
+
+    cards[n].setBackground(bg);
+
+    labels[n].setTextColor(
+        open == n ? colors[n] : Color.WHITE
+    );
+}
+
+private void setWeight(View view, float weight) {
+
+    LinearLayout.LayoutParams p =
+        (LinearLayout.LayoutParams)view.getLayoutParams();
+
+    p.weight = weight;
+    view.setLayoutParams(p);
+}
+
+private void apply() {
+
+    webs[1].setVisibility(
+        open == 1 ? View.VISIBLE : View.GONE);
+
+    webs[2].setVisibility(
+        open == 2 ? View.VISIBLE : View.GONE);
+
+    for (int i = 0; i < 3; i++) {
+        paint(i);
+    }
+
+    dock.setVisibility(
+        full ? View.GONE : View.VISIBLE);
+
+    float target = open == 0
+        ? 0
+        : full
+            ? 1
+            : tiktokBig ? 0.35f : 0.65f;
+
+    if (animator != null) {
+        animator.cancel();
+    }
+
+    float start =
+        ((LinearLayout.LayoutParams)
+            social.getLayoutParams()).weight;
+
+    animator = ValueAnimator.ofFloat(start, target);
+
+    animator.setDuration(300);
+
+    animator.addUpdateListener(a -> {
+
+        float value = (float)a.getAnimatedValue();
+
+        setWeight(social, value);
+        setWeight(webs[0], 1 - value);
+    });
+
+    animator.start();
+
+    for (int i = 0; i < 3; i++) {
+
+        boolean visible = i == 0
+            ? !(full && open != 0)
+            : open == i;
+
+        if (visible) {
+            webs[i].onResume();
+        } else {
+            webs[i].onPause();
+        }
     }
 }
 
-private void openStore(int index) {
+@Override
+public void onBackPressed() {
 
-    try {
+    WebView current = webs[
+        open != 0 && !tiktokBig ? open : 0
+    ];
 
-        Intent intent = new Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse(
-                "market://details?id=" + packages[index]
-            )
-        );
+    if (current.canGoBack()) {
+        current.goBack();
 
-        startActivity(intent);
+    } else if (full) {
+        full = false;
+        apply();
 
-    } catch (Exception e) {
+    } else if (open != 0) {
+        open = 0;
+        apply();
 
-        Toast.makeText(
-            this,
-            "Google Play is unavailable",
-            Toast.LENGTH_SHORT
-        ).show();
+    } else {
+        super.onBackPressed();
     }
 }
 
-private void addSpace(LinearLayout layout, int height) {
+@Override
+protected void onPause() {
+    super.onPause();
 
-    View space = new View(this);
+    for (WebView web : webs) {
+        web.onPause();
+    }
 
-    layout.addView(space,
-        new LinearLayout.LayoutParams(
-            1, dp(height)));
+    CookieManager.getInstance().flush();
 }
 
 @Override
 protected void onResume() {
     super.onResume();
 
-    if (statuses == null) return;
-
-    for (int i = 0; i < 3; i++) {
-
-        if (statuses[i] == null) continue;
-
-        statuses[i].setText(
-            installed(i)
-            ? "INSTALLED  •  TAP TO OPEN"
-            : "NOT INSTALLED  •  TAP TO CHECK"
-        );
-
-        statuses[i].setTextColor(
-            installed(i)
-            ? 0xFF63D9A0
-            : 0xFFFFB36A
-        );
+    if (webs[0] != null) {
+        apply();
     }
+}
+
+@Override
+protected void onDestroy() {
+
+    if (animator != null) {
+        animator.cancel();
+    }
+
+    for (WebView web : webs) {
+        if (web != null) {
+            web.stopLoading();
+            web.destroy();
+        }
+    }
+
+    super.onDestroy();
 }
 
 }
