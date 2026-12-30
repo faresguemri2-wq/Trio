@@ -1,8 +1,11 @@
 package com.example.trio;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
@@ -13,76 +16,85 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private final String[] titles = {"تيك توك", "فيسبوك", "الأنشطة"};
+    private final String[] titles = {"تيك توك", "إنستغرام", "فيسبوك"};
     private final String[] urls = {
         "https://www.tiktok.com/",
-        "https://m.facebook.com/",
-        "https://m.facebook.com/notifications"
+        "https://www.instagram.com/",
+        "https://m.facebook.com/"
     };
-    private final int[] colors = {0xFFFE2C55, 0xFF1877F2, 0xFF2E7D32};
+    private final int[] colors = {0xFFFE2C55, 0xFFC13584, 0xFF1877F2};
     private final LinearLayout[] panels = new LinearLayout[3];
-    private final TextView[] bars = new TextView[3];
     private final WebView[] webs = new WebView[3];
-    private int focus = 0;
+    private LinearLayout side;
+    private int focus = -1;
     private int active = 0;
-    private boolean loggedIn;
 
-    private static final String HIDE_ADS =
-        "(function(){if(window.trio)return;window.trio=1;"
-        + "var t=['تجربة التطبيق الكاملة','فيسبوك لهاتف Android',"
-        + "'full app experience','Facebook for Android'];"
-        + "setInterval(function(){if(!document.body)return;"
-        + "var w=document.createTreeWalker(document.body,4),n;"
-        + "while(n=w.nextNode()){if(!t.some(function(x){return n.nodeValue.indexOf(x)>-1}))continue;"
-        + "var e=n.parentElement,f=null;"
-        + "for(var p=e;p&&p!=document.body;p=p.parentElement){"
-        + "if(getComputedStyle(p).position=='fixed'){f=p;break;}}"
-        + "if(!f){f=e;while(f.parentElement&&f.parentElement!=document.body"
-        + "&&f.parentElement.offsetHeight<110)f=f.parentElement;}"
-        + "f.style.display='none';}},1500);})()";
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable reminder = new Runnable() {
+        @Override
+        public void run() {
+            Toast.makeText(MainActivity.this,
+                "⏱ مرت 30 دقيقة، خذ استراحة", Toast.LENGTH_LONG).show();
+            handler.postDelayed(this, 30 * 60 * 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        loggedIn = hasLogin();
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
+        side = new LinearLayout(this);
+        side.setOrientation(LinearLayout.VERTICAL);
 
-        for (int i = 0; i < 3; i++) {
-            final int n = i;
-            panels[i] = new LinearLayout(this);
-            panels[i].setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < 3; i++) panels[i] = createPanel(i);
 
-            LinearLayout header = new LinearLayout(this);
-            bars[i] = label(titles[i]);
-            bars[i].setOnClickListener(v -> {
-                focus = (focus == n) ? -1 : n;
-                active = n;
-                layoutPanels();
-            });
-            TextView reload = label("⟳");
-            reload.setBackgroundColor(0xFF23232D);
-            reload.setOnClickListener(v -> webs[n].loadUrl(urls[n]));
-            header.addView(bars[i], new LinearLayout.LayoutParams(0, -1, 1));
-            header.addView(reload, new LinearLayout.LayoutParams(dp(52), -1));
-            panels[i].addView(header, new LinearLayout.LayoutParams(-1, dp(40)));
-
-            webs[i] = createWeb(i);
-            panels[i].addView(webs[i], new LinearLayout.LayoutParams(-1, 0, 1));
-            root.addView(panels[i]);
-        }
+        side.addView(panels[1], new LinearLayout.LayoutParams(-1, 0, 1));
+        side.addView(panels[2], new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(side, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams tiktok = new LinearLayout.LayoutParams(0, -1, 1);
+        tiktok.leftMargin = dp(2);
+        root.addView(panels[0], tiktok);
         setContentView(root);
-        layoutPanels();
     }
 
-    private TextView label(String text) {
+    private LinearLayout createPanel(int n) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header = new LinearLayout(this);
+        header.setBackgroundColor(colors[n]);
+
+        TextView title = button(titles[n] + " ⤢");
+        title.setOnClickListener(v -> {
+            focus = (focus == n) ? -1 : n;
+            active = n;
+            update();
+        });
+        header.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
+
+        if (n == 2) {
+            TextView snap = button("👻");
+            snap.setOnClickListener(v -> openSnapchat());
+            header.addView(snap, new LinearLayout.LayoutParams(dp(40), -1));
+        }
+        TextView reload = button("⟳");
+        reload.setOnClickListener(v -> webs[n].loadUrl(urls[n]));
+        header.addView(reload, new LinearLayout.LayoutParams(dp(40), -1));
+
+        panel.addView(header, new LinearLayout.LayoutParams(-1, dp(38)));
+        webs[n] = createWeb(n);
+        panel.addView(webs[n], new LinearLayout.LayoutParams(-1, 0, 1));
+        return panel;
+    }
+
+    private TextView button(String text) {
         TextView v = new TextView(this);
         v.setText(text);
         v.setTextColor(Color.WHITE);
-        v.setTextSize(16);
+        v.setTextSize(15);
         v.setGravity(Gravity.CENTER);
         return v;
     }
@@ -104,15 +116,6 @@ public class MainActivity extends Activity {
                 String scheme = r.getUrl().getScheme();
                 return !("http".equals(scheme) || "https".equals(scheme));
             }
-
-            @Override
-            public void onPageFinished(WebView v, String url) {
-                v.evaluateJavascript(HIDE_ADS, null);
-                if (n == 1 && !loggedIn && hasLogin()) {
-                    loggedIn = true;
-                    webs[2].loadUrl(urls[2]);
-                }
-            }
         });
         web.setOnTouchListener((v, e) -> {
             active = n;
@@ -122,20 +125,25 @@ public class MainActivity extends Activity {
         return web;
     }
 
-    private boolean hasLogin() {
-        String c = CookieManager.getInstance().getCookie("https://m.facebook.com/");
-        return c != null && c.contains("c_user=");
+    private void openSnapchat() {
+        Intent i = new Intent(Intent.ACTION_MAIN);
+        i.addCategory(Intent.CATEGORY_LAUNCHER);
+        i.setPackage("com.snapchat.android");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "سناب شات غير مثبت", Toast.LENGTH_SHORT).show();
+        }
     }
 
-    private void layoutPanels() {
+    private void update() {
+        panels[0].setVisibility(focus <= 0 ? View.VISIBLE : View.GONE);
+        side.setVisibility(focus != 0 ? View.VISIBLE : View.GONE);
+        panels[1].setVisibility(focus == 2 ? View.GONE : View.VISIBLE);
+        panels[2].setVisibility(focus == 1 ? View.GONE : View.VISIBLE);
         for (int i = 0; i < 3; i++) {
-            boolean open = focus == -1 || focus == i;
-            panels[i].setLayoutParams(open
-                ? new LinearLayout.LayoutParams(-1, 0, 1)
-                : new LinearLayout.LayoutParams(-1, -2));
-            webs[i].setVisibility(open ? View.VISIBLE : View.GONE);
-            bars[i].setBackgroundColor(open ? colors[i] : 0xFF23232D);
-            if (open) {
+            if (focus == -1 || focus == i) {
                 webs[i].onResume();
             } else {
                 webs[i].evaluateJavascript(
@@ -147,13 +155,20 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webs[active].canGoBack()) webs[active].goBack();
-        else super.onBackPressed();
+        if (webs[active].canGoBack()) {
+            webs[active].goBack();
+        } else if (focus != -1) {
+            focus = -1;
+            update();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        handler.removeCallbacks(reminder);
         for (WebView w : webs) w.onPause();
         CookieManager.getInstance().flush();
     }
@@ -161,6 +176,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        layoutPanels();
+        handler.postDelayed(reminder, 30 * 60 * 1000);
+        update();
     }
 }
