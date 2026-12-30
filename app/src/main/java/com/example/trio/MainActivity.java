@@ -1,261 +1,354 @@
 package com.example.trio;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.view.GestureDetector;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
-import android.webkit.CookieManager;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private final String[] urls = {
-        "https://www.tiktok.com/",
-        "https://m.facebook.com/",
-        "https://www.instagram.com/"
-    };
-    private final String[] names = {"تيك توك", "فيسبوك", "إنستغرام"};
-    private final String[] apps = {
-        "com.zhiliaoapp.musically", "com.facebook.katana", "com.instagram.android"
-    };
-    private final int[] colors = {0xFFFE2C55, 0xFF1877F2, 0xFFC13584};
-    private final WebView[] webs = new WebView[3];
-    private final LinearLayout[] tiles = new LinearLayout[3];
-    private FrameLayout social;
-    private LinearLayout dock;
-    private ValueAnimator animator;
-    private int open = 0;          // 0 تيك توك فقط، 1 فيسبوك، 2 إنستغرام
-    private boolean full = false;
-    private boolean tiktokBig = false;
 
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0E0E12);
+private final String[] names = {
+    "TikTok",
+    "Facebook",
+    "Instagram"
+};
 
-        for (int i = 0; i < 3; i++) webs[i] = createWeb(i);
-        root.addView(webs[0], new LinearLayout.LayoutParams(-1, 0, 1));
-        social = new FrameLayout(this);
-        social.setPadding(0, dp(3), 0, 0);
-        social.addView(webs[1]);
-        social.addView(webs[2]);
-        root.addView(social, new LinearLayout.LayoutParams(-1, 0, 0));
+private final String[] packages = {
+    "com.zhiliaoapp.musically",
+    "com.facebook.katana",
+    "com.instagram.android"
+};
 
-        dock = new LinearLayout(this);
-        dock.setPadding(dp(6), dp(4), dp(6), dp(4));
-        for (int i : new int[]{1, 0, 2}) {
-            tiles[i] = createTv(i);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-            p.setMargins(dp(5), 0, dp(5), 0);
-            dock.addView(tiles[i], p);
-        }
-        root.addView(dock, new LinearLayout.LayoutParams(-1, dp(96)));
-        setContentView(root);
+private final String[] symbols = {
+    "♪", "f", "◎"
+};
+
+private final int[] accents = {
+    0xFFFF315B,
+    0xFF3287FF,
+    0xFFE84A91
+};
+
+private TextView[] statuses = new TextView[3];
+
+private int dp(float value) {
+    return (int)(value * getResources()
+        .getDisplayMetrics().density + 0.5f);
+}
+
+@Override
+protected void onCreate(Bundle state) {
+    super.onCreate(state);
+
+    getWindow().setStatusBarColor(0xFF09090F);
+    getWindow().setNavigationBarColor(0xFF09090F);
+
+    buildInterface();
+}
+
+private GradientDrawable background(
+    int color, int stroke, float radius) {
+
+    GradientDrawable d = new GradientDrawable();
+    d.setColor(color);
+    d.setCornerRadius(dp(radius));
+
+    if (stroke != 0) {
+        d.setStroke(dp(1), stroke);
     }
 
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density);
+    return d;
+}
+
+private TextView makeText(
+    String value, int size, int color, boolean bold) {
+
+    TextView t = new TextView(this);
+    t.setText(value);
+    t.setTextSize(size);
+    t.setTextColor(color);
+    t.setGravity(Gravity.CENTER);
+
+    if (bold) {
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
     }
 
-    private TextView text(String value, int size) {
-        TextView t = new TextView(this);
-        t.setText(value);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(size);
-        t.setGravity(Gravity.CENTER);
-        return t;
+    return t;
+}
+
+private void buildInterface() {
+
+    ScrollView scroll = new ScrollView(this);
+    scroll.setFillViewport(true);
+    scroll.setBackgroundColor(0xFF09090F);
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setPadding(dp(22), dp(28), dp(22), dp(25));
+
+    scroll.addView(root);
+
+    TextView brand = makeText(
+        "TRIO", 38, Color.WHITE, true);
+
+    brand.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+    brand.setLetterSpacing(0.18f);
+
+    root.addView(brand);
+
+    TextView subtitle = makeText(
+        "YOUR SOCIAL WORLD",
+        11, 0xFF9999AC, true);
+
+    subtitle.setGravity(Gravity.LEFT);
+    subtitle.setLetterSpacing(0.20f);
+
+    root.addView(subtitle);
+
+    addSpace(root, 32);
+
+    LinearLayout welcome = new LinearLayout(this);
+    welcome.setOrientation(LinearLayout.VERTICAL);
+    welcome.setPadding(dp(18), dp(20), dp(18), dp(20));
+    welcome.setBackground(background(
+        0xFF171725, 0xFF292940, 20));
+
+    TextView title = makeText(
+        "Everything. In One Place.",
+        22, Color.WHITE, true);
+
+    title.setGravity(Gravity.LEFT);
+
+    TextView description = makeText(
+        "Your favorite social platforms,\n" +
+        "connected through one elegant space.",
+        13, 0xFFB1B1C4, false);
+
+    description.setGravity(Gravity.LEFT);
+    description.setLineSpacing(dp(5), 1);
+
+    welcome.addView(title);
+    addSpace(welcome, 10);
+    welcome.addView(description);
+
+    root.addView(welcome);
+
+    addSpace(root, 30);
+
+    TextView section = makeText(
+        "YOUR PLATFORMS",
+        12, 0xFF9999AC, true);
+
+    section.setGravity(Gravity.LEFT);
+    section.setLetterSpacing(0.15f);
+
+    root.addView(section);
+
+    addSpace(root, 15);
+
+    for (int i = 0; i < 3; i++) {
+        root.addView(createCard(i));
+
+        addSpace(root, 13);
     }
 
-    private LinearLayout createTv(int n) {
-        LinearLayout tv = new LinearLayout(this);
-        tv.setOrientation(LinearLayout.VERTICAL);
-        tv.addView(text("╲  ╱", 10));
+    addSpace(root, 20);
 
-        LinearLayout screen = new LinearLayout(this);
-        screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setGravity(Gravity.CENTER);
-        try {
-            ImageView icon = new ImageView(this);
-            icon.setImageDrawable(getPackageManager().getApplicationIcon(apps[n]));
-            screen.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        } catch (Exception e) {
-            screen.addView(text("📺", 22));
-        }
-        screen.addView(text(names[n], 12));
-        tv.addView(screen, new LinearLayout.LayoutParams(-1, 0, 1));
+    TextView footer = makeText(
+        "TRIO  •  SOCIAL EXPERIENCE",
+        10, 0xFF777789, true);
 
-        GestureDetector taps = new GestureDetector(this,
-            new GestureDetector.SimpleOnGestureListener() {
-                @Override
-                public boolean onDown(MotionEvent e) {
-                    return true;
-                }
+    root.addView(footer);
 
-                @Override
-                public boolean onSingleTapConfirmed(MotionEvent e) {
-                    open = (open == n) ? 0 : n;
-                    full = false;
-                    tiktokBig = false;
-                    apply();
-                    return true;
-                }
+    setContentView(scroll);
+}
 
-                @Override
-                public boolean onDoubleTap(MotionEvent e) {
-                    open = n;
-                    full = true;
-                    apply();
-                    return true;
-                }
+private View createCard(int index) {
 
-                @Override
-                public void onLongPress(MotionEvent e) {
-                    openApp(n);
-                }
-            });
-        tv.setOnTouchListener((v, e) -> taps.onTouchEvent(e));
-        return tv;
+    LinearLayout card = new LinearLayout(this);
+    card.setOrientation(LinearLayout.HORIZONTAL);
+    card.setGravity(Gravity.CENTER_VERTICAL);
+    card.setPadding(dp(15), dp(16), dp(15), dp(16));
+
+    card.setBackground(background(
+        0xFF171722, 0xFF30303D, 18));
+
+    LinearLayout.LayoutParams params =
+        new LinearLayout.LayoutParams(
+            -1, dp(105));
+
+    card.setLayoutParams(params);
+
+    TextView icon = makeText(
+        symbols[index],
+        31, accents[index], true);
+
+    icon.setBackground(background(
+        0xFF252535, 0, 16));
+
+    LinearLayout.LayoutParams iconParams =
+        new LinearLayout.LayoutParams(
+            dp(57), dp(57));
+
+    card.addView(icon, iconParams);
+
+    LinearLayout details = new LinearLayout(this);
+    details.setOrientation(LinearLayout.VERTICAL);
+    details.setGravity(Gravity.CENTER_VERTICAL);
+
+    LinearLayout.LayoutParams detailParams =
+        new LinearLayout.LayoutParams(
+            0, -1, 1);
+
+    detailParams.setMargins(dp(14), 0, dp(8), 0);
+
+    card.addView(details, detailParams);
+
+    TextView name = makeText(
+        names[index], 17, Color.WHITE, true);
+
+    name.setGravity(Gravity.LEFT);
+
+    statuses[index] = makeText(
+        "Checking...", 11, 0xFF9999AC, false);
+
+    statuses[index].setGravity(Gravity.LEFT);
+
+    details.addView(name);
+    addSpace(details, 5);
+    details.addView(statuses[index]);
+
+    TextView arrow = makeText(
+        "›", 30, Color.WHITE, false);
+
+    card.addView(arrow,
+        new LinearLayout.LayoutParams(
+            dp(25), dp(45)));
+
+    final int selected = index;
+
+    card.setOnClickListener(v -> launch(selected));
+
+    card.setOnLongClickListener(v -> {
+        openStore(selected);
+        return true;
+    });
+
+    return card;
+}
+
+private boolean installed(int index) {
+
+    try {
+        getPackageManager().getPackageInfo(
+            packages[index], 0);
+
+        return true;
+
+    } catch (PackageManager.NameNotFoundException e) {
+        return false;
     }
+}
 
-    private void paint(int n) {
-        GradientDrawable box = new GradientDrawable();
-        box.setCornerRadius(dp(14));
-        box.setColor(open == n ? colors[n] : 0xFF23232D);
-        box.setStroke(dp(3), open == n ? Color.WHITE : colors[n]);
-        tiles[n].getChildAt(1).setBackground(box);
-    }
+private void launch(int index) {
 
-    private WebView createWeb(int n) {
-        WebView web = new WebView(this);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        CookieManager.getInstance().setAcceptCookie(true);
-        web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                String scheme = r.getUrl().getScheme();
-                return !("http".equals(scheme) || "https".equals(scheme));
-            }
-        });
-        GestureDetector taps = new GestureDetector(this,
-            new GestureDetector.SimpleOnGestureListener() {
-                @Override
-                public boolean onSingleTapUp(MotionEvent e) {
-                    boolean wantTiktok = n == 0;
-                    if (open != 0 && !full && tiktokBig != wantTiktok) {
-                        tiktokBig = wantTiktok;
-                        apply();
-                    }
-                    return false;
-                }
-            });
-        web.setOnTouchListener((v, e) -> {
-            taps.onTouchEvent(e);
-            return false;
-        });
-        web.loadUrl(urls[n]);
-        return web;
-    }
+    try {
 
-    private void openApp(int n) {
-        Intent i = new Intent(Intent.ACTION_MAIN);
-        i.addCategory(Intent.CATEGORY_LAUNCHER);
-        i.setPackage(apps[n]);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            startActivity(i);
-        } catch (Exception e) {
-            Toast.makeText(this, "التطبيق غير مثبت", Toast.LENGTH_SHORT).show();
-        }
-    }
+        Intent intent = getPackageManager()
+            .getLaunchIntentForPackage(packages[index]);
 
-    private void setWeight(View v, float w) {
-        LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) v.getLayoutParams();
-        p.weight = w;
-        v.setLayoutParams(p);
-    }
+        if (intent != null) {
 
-    private void apply() {
-        if (open != 0) {
-            webs[1].setVisibility(open == 1 ? View.VISIBLE : View.GONE);
-            webs[2].setVisibility(open == 2 ? View.VISIBLE : View.GONE);
-        }
-        paint(0);
-        paint(1);
-        paint(2);
-        dock.setVisibility(full ? View.GONE : View.VISIBLE);
-        getWindow().getDecorView().setSystemUiVisibility(!full ? 0
-            : View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            intent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK);
 
-        float target = open == 0 ? 0 : full ? 1 : tiktokBig ? 0.35f : 0.65f;
-        float start = ((LinearLayout.LayoutParams) social.getLayoutParams()).weight;
-        if (animator != null) animator.cancel();
-        animator = ValueAnimator.ofFloat(start, target);
-        animator.setDuration(250);
-        animator.addUpdateListener(a -> {
-            float w = (float) a.getAnimatedValue();
-            setWeight(social, w);
-            setWeight(webs[0], 1 - w);
-        });
-        animator.start();
+            startActivity(intent);
 
-        for (int i = 0; i < 3; i++) {
-            boolean shown = i == 0 ? !(full && open != 0) : open == i;
-            if (shown) {
-                webs[i].onResume();
-            } else {
-                webs[i].evaluateJavascript(
-                    "document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
-                webs[i].onPause();
-            }
-        }
-    }
-
-    @Override
-    public void onBackPressed() {
-        WebView web = webs[(open != 0 && !tiktokBig) ? open : 0];
-        if (web.canGoBack()) {
-            web.goBack();
-        } else if (full) {
-            full = false;
-            apply();
-        } else if (open != 0) {
-            open = 0;
-            apply();
         } else {
-            super.onBackPressed();
+
+            Toast.makeText(
+                this,
+                names[index] + " is not available",
+                Toast.LENGTH_SHORT
+            ).show();
+
+            openStore(index);
         }
-    }
 
-    @Override
-    protected void onPause() {
-        super.onPause();
-        for (WebView w : webs) w.onPause();
-        CookieManager.getInstance().flush();
-    }
+    } catch (Exception e) {
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        apply();
+        Toast.makeText(
+            this,
+            "Unable to open " + names[index],
+            Toast.LENGTH_SHORT
+        ).show();
     }
+}
+
+private void openStore(int index) {
+
+    try {
+
+        Intent intent = new Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse(
+                "market://details?id=" + packages[index]
+            )
+        );
+
+        startActivity(intent);
+
+    } catch (Exception e) {
+
+        Toast.makeText(
+            this,
+            "Google Play is unavailable",
+            Toast.LENGTH_SHORT
+        ).show();
+    }
+}
+
+private void addSpace(LinearLayout layout, int height) {
+
+    View space = new View(this);
+
+    layout.addView(space,
+        new LinearLayout.LayoutParams(
+            1, dp(height)));
+}
+
+@Override
+protected void onResume() {
+    super.onResume();
+
+    if (statuses == null) return;
+
+    for (int i = 0; i < 3; i++) {
+
+        if (statuses[i] == null) continue;
+
+        statuses[i].setText(
+            installed(i)
+            ? "INSTALLED  •  TAP TO OPEN"
+            : "NOT INSTALLED  •  TAP TO CHECK"
+        );
+
+        statuses[i].setTextColor(
+            installed(i)
+            ? 0xFF63D9A0
+            : 0xFFFFB36A
+        );
+    }
+}
+
 }
