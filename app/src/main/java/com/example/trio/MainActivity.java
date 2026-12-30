@@ -13,9 +13,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private final String[] titles = {"تيك توك", "فيسبوك"};
-    private final String[] urls = {"https://www.tiktok.com/", "https://m.facebook.com/"};
-    private final WebView[] webs = new WebView[2];
+    private final String[] titles = {"تيك توك", "فيسبوك", "الأنشطة"};
+    private final String[] urls = {
+        "https://www.tiktok.com/",
+        "https://m.facebook.com/",
+        "https://m.facebook.com/notifications"
+    };
+    private final WebView[] webs = new WebView[3];
     private int active = 0;
 
     @Override
@@ -24,7 +28,7 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             final int n = i;
             TextView bar = new TextView(this);
             bar.setText(titles[i]);
